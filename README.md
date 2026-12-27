@@ -25,9 +25,11 @@ A small Linux GUI to control the RGB lighting on a Logitech G560 gaming speaker.
 - **Open on startup** (enabled by default): writes or removes
   `${XDG_CONFIG_HOME:-~/.config}/autostart/g560-gui.desktop` and launches the app at login. On
   launch the app immediately applies the saved colors (or the off state).
-- **Minimize to tray on close** (enabled by default): closing the window hides it and keeps the app
-  running in the system tray; the tray menu has **Show** and **Quit**. When disabled, closing the
-  window quits the app.
+ - **Minimize to tray on close** (enabled by default): closing the window hides it and keeps the app
+   running in the system tray; the tray menu has **Show** and **Quit**. When disabled, closing the
+   window quits the app.
+- **Reset settings:** the button below the checkboxes restores the default color, recent colors
+  palette, sync switches, lights state and checkbox values back to their defaults.
 
 The palette, chosen colors, sync switches, and checkbox states are saved to
 `${XDG_CONFIG_HOME:-~/.config}/g560-gui/config.json` (JSON) and restored on the next run.
