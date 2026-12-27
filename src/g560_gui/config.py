@@ -51,9 +51,11 @@ class Config:
     master_color: str = DEFAULT_COLOR
     lights_on: bool = True
     palette: list[str] = field(default_factory=lambda: list(DEFAULT_PALETTE))
-    keep_always_on: bool = False
-    open_on_startup: bool = False
-    minimize_to_tray: bool = False
+    keep_always_on: bool = True
+    open_on_startup: bool = True
+    minimize_to_tray: bool = True
+    front_sync: bool = False
+    back_sync: bool = False
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -64,6 +66,8 @@ class Config:
             "keep_always_on": self.keep_always_on,
             "open_on_startup": self.open_on_startup,
             "minimize_to_tray": self.minimize_to_tray,
+            "front_sync": self.front_sync,
+            "back_sync": self.back_sync,
         }
 
     @classmethod
@@ -84,7 +88,14 @@ class Config:
         if master is not None:
             config.master_color = master
 
-        for key in ("lights_on", "keep_always_on", "open_on_startup", "minimize_to_tray"):
+        for key in (
+            "lights_on",
+            "keep_always_on",
+            "open_on_startup",
+            "minimize_to_tray",
+            "front_sync",
+            "back_sync",
+        ):
             value = raw.get(key)
             if isinstance(value, bool):
                 setattr(config, key, value)
