@@ -3,7 +3,16 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QAction, QColor, QIcon, QMouseEvent, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import (
+    QAction,
+    QColor,
+    QFont,
+    QIcon,
+    QMouseEvent,
+    QPainter,
+    QPainterPath,
+    QPen,
+)
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QApplication,
@@ -22,11 +31,11 @@ from g560_gui import autostart
 from g560_gui.config import MAX_PALETTE, Config, ConfigStore, hex_to_rgb
 from g560_gui.device import G560, DeviceError, Light
 
-BACKGROUND = "#121212"
-TEXT_COLOR = "#e6e6e6"
-MUTED_COLOR = "#8a8a8a"
-ACCENT = "#3b82f6"
-TRACK_OFF = "#3a3a3a"
+BACKGROUND = "#2e3440"
+TEXT_COLOR = "#eceff4"
+MUTED_COLOR = "#a3abb8"
+ACCENT = "#5e81ac"
+TRACK_OFF = "#4c566a"
 OFF_COLOR = "#000000"
 ALWAYS_ON_INTERVAL_MS = 15_000
 CHECK_ICON = (autostart.asset_path("check.svg")).as_posix()
@@ -43,12 +52,12 @@ QCheckBox {{
 QCheckBox::indicator {{
     width: 16px;
     height: 16px;
-    border: 1px solid #7a7a7a;
+    border: 1px solid #81a1c1;
     border-radius: 3px;
-    background-color: #1e1e1e;
+    background-color: #3b4252;
 }}
 QCheckBox::indicator:hover {{
-    border-color: #b0b0b0;
+    border-color: {TEXT_COLOR};
 }}
 QCheckBox::indicator:checked {{
     border-color: {ACCENT};
@@ -58,6 +67,14 @@ QCheckBox::indicator:checked {{
 QLabel#status {{
     color: {MUTED_COLOR};
     font-size: 11px;
+}}
+QLabel#controlLabel {{
+    color: {TEXT_COLOR};
+    font-size: 13px;
+}}
+QLabel#smallLabel {{
+    color: {MUTED_COLOR};
+    font-size: 10px;
 }}
 """
 
@@ -71,6 +88,8 @@ class LightCircleWidget(QWidget):
     def __init__(self, side: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._side = side
+        self._back_label = "Back Left" if side == "left" else "Back Right"
+        self._front_label = "Front Left" if side == "left" else "Front Right"
         self._back_color = QColor("#000000")
         self._front_color = QColor("#000000")
         self._big_rect = QRectF(20, 10, 160, 160)
@@ -78,13 +97,13 @@ class LightCircleWidget(QWidget):
             self._small_rect = QRectF(126, 116, 52, 52)
         else:
             self._small_rect = QRectF(22, 116, 52, 52)
-        self.setFixedSize(200, 200)
+        self.setFixedSize(200, 224)
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip("Click a circle to choose that light's color")
 
     def sizeHint(self) -> QSize:
-        return QSize(200, 200)
+        return QSize(200, 224)
 
     def set_colors(self, back: str, front: str) -> None:
         self._back_color = QColor(back)
@@ -116,6 +135,21 @@ class LightCircleWidget(QWidget):
         painter.drawEllipse(self._big_rect)
         painter.setBrush(self._front_color)
         painter.drawEllipse(self._small_rect)
+
+        align = Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
+        base_font = painter.font()
+        back_font = QFont(base_font)
+        back_font.setPixelSize(13)
+        painter.setFont(back_font)
+        painter.setPen(QColor(TEXT_COLOR))
+        painter.drawText(QRectF(20, 176, 160, 20), align, self._back_label)
+
+        front_font = QFont(base_font)
+        front_font.setPixelSize(12)
+        painter.setFont(front_font)
+        painter.setPen(QColor("#d8dee9"))
+        center_x = self._small_rect.center().x()
+        painter.drawText(QRectF(center_x - 50, 200, 100, 18), align, self._front_label)
         painter.end()
 
 
@@ -127,7 +161,7 @@ class MasterSwatchWidget(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._color = QColor("#000000")
-        self.setFixedSize(64, 108)
+        self.setFixedSize(72, 64)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip("Click to set all four lights to one color")
 
@@ -145,32 +179,33 @@ class MasterSwatchWidget(QWidget):
     def paintEvent(self, event: object) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor(255, 255, 255, 110), 1.0))
+        painter.setPen(QPen(QColor("#ffffff"), 1.5))
         painter.setBrush(self._color)
-        painter.drawRoundedRect(QRectF(1, 1, 62, 106), 7, 7)
+        painter.drawRoundedRect(QRectF(1, 1, 70, 62), 6, 6)
         painter.end()
 
 
 class ToggleSwitch(QAbstractButton):
     """Pill-shaped on/off switch."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, width: int = 44, height: int = 22, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setCheckable(True)
-        self.setFixedSize(54, 28)
+        self.setFixedSize(width, height)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Turn all lights on or off")
 
     def paintEvent(self, event: object) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        track = QRectF(0, 0, 54, 28)
+        width = float(self.width())
+        height = float(self.height())
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(ACCENT) if self.isChecked() else QColor(TRACK_OFF))
-        painter.drawRoundedRect(track, 14, 14)
-        knob_x = 28.0 if self.isChecked() else 2.0
+        painter.drawRoundedRect(QRectF(0, 0, width, height), height / 2, height / 2)
+        knob_size = height - 4
+        knob_x = width - knob_size - 2 if self.isChecked() else 2.0
         painter.setBrush(QColor("#ffffff"))
-        painter.drawEllipse(QRectF(knob_x, 2, 24, 24))
+        painter.drawEllipse(QRectF(knob_x, 2, knob_size, knob_size))
         painter.end()
 
 
@@ -245,6 +280,13 @@ class MainWindow(QMainWindow):
 
     # ---- UI construction -------------------------------------------------
 
+    @staticmethod
+    def _label(text: str, object_name: str) -> QLabel:
+        label = QLabel(text)
+        label.setObjectName(object_name)
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        return label
+
     def _build_ui(self) -> None:
         central = QWidget(self)
         central.setObjectName("central")
@@ -269,15 +311,56 @@ class MainWindow(QMainWindow):
 
         middle = QVBoxLayout()
         middle.setContentsMargins(0, 0, 0, 0)
-        middle.setSpacing(12)
+        middle.setSpacing(4)
         middle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         self._master_swatch = MasterSwatchWidget()
         self._master_swatch.clicked.connect(self._pick_master_color)
-        self._toggle = ToggleSwitch()
+
+        self._toggle = ToggleSwitch(44, 22)
+        self._toggle.setToolTip("Turn all lights on or off")
         self._toggle.toggled.connect(self._on_toggle_lights)
+
+        self._back_sync = ToggleSwitch(36, 18)
+        self._back_sync.setToolTip("Keep Back Right in sync with Back Left")
+        self._back_sync.toggled.connect(lambda checked: self._on_sync_toggled(False, checked))
+
+        self._front_sync = ToggleSwitch(36, 18)
+        self._front_sync.setToolTip("Keep Front Right in sync with Front Left")
+        self._front_sync.toggled.connect(lambda checked: self._on_sync_toggled(True, checked))
+
+        sync_row = QHBoxLayout()
+        sync_row.setContentsMargins(0, 0, 0, 0)
+        sync_row.setSpacing(10)
+        sync_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        back_sync_column = QVBoxLayout()
+        back_sync_column.setContentsMargins(0, 0, 0, 0)
+        back_sync_column.setSpacing(3)
+        back_sync_column.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        back_sync_column.addWidget(self._back_sync, alignment=Qt.AlignmentFlag.AlignCenter)
+        back_sync_column.addWidget(self._label("Back sync", "smallLabel"))
+
+        front_sync_column = QVBoxLayout()
+        front_sync_column.setContentsMargins(0, 0, 0, 0)
+        front_sync_column.setSpacing(3)
+        front_sync_column.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        front_sync_column.addWidget(self._front_sync, alignment=Qt.AlignmentFlag.AlignCenter)
+        front_sync_column.addWidget(self._label("Front sync", "smallLabel"))
+
+        sync_row.addLayout(back_sync_column)
+        sync_row.addLayout(front_sync_column)
+
         middle.addWidget(self._master_swatch, alignment=Qt.AlignmentFlag.AlignCenter)
+        middle.addWidget(self._label("All", "controlLabel"))
+        middle.addSpacing(8)
         middle.addWidget(self._toggle, alignment=Qt.AlignmentFlag.AlignCenter)
+        middle.addWidget(self._label("On/Off", "controlLabel"))
+        middle.addSpacing(8)
+        middle.addLayout(sync_row)
+
         middle_widget = QWidget()
+        middle_widget.setFixedWidth(116)
         middle_widget.setLayout(middle)
 
         circles_row.addWidget(self._left_circles)
@@ -286,7 +369,7 @@ class MainWindow(QMainWindow):
         root.addLayout(circles_row)
 
         self._palette_bar = PaletteBar()
-        self._palette_bar.color_selected.connect(self._apply_master_color)
+        self._palette_bar.color_selected.connect(self._on_palette_color)
         root.addWidget(self._palette_bar)
 
         checkboxes = QVBoxLayout()
@@ -322,7 +405,7 @@ class MainWindow(QMainWindow):
         root.addWidget(self._status)
 
         self.setCentralWidget(central)
-        self.setFixedSize(580, 454)
+        self.setFixedSize(580, 480)
 
     def _build_tray(self) -> None:
         self._tray = QSystemTrayIcon(self._icon, self)
@@ -360,12 +443,42 @@ class MainWindow(QMainWindow):
         self._tray_check.setChecked(config.minimize_to_tray)
         self._tray_check.blockSignals(False)
 
+        self._back_sync.blockSignals(True)
+        self._back_sync.setChecked(config.back_sync)
+        self._back_sync.blockSignals(False)
+
+        self._front_sync.blockSignals(True)
+        self._front_sync.setChecked(config.front_sync)
+        self._front_sync.blockSignals(False)
+
         if config.keep_always_on:
             self._always_on_timer.start()
+
+        sync_changed = False
+        if config.back_sync and config.lights[Light.BACK_RIGHT] != config.lights[Light.BACK_LEFT]:
+            config.lights[Light.BACK_RIGHT] = config.lights[Light.BACK_LEFT]
+            sync_changed = True
+        if (
+            config.front_sync
+            and config.lights[Light.FRONT_RIGHT] != config.lights[Light.FRONT_LEFT]
+        ):
+            config.lights[Light.FRONT_RIGHT] = config.lights[Light.FRONT_LEFT]
+            sync_changed = True
+        if sync_changed:
+            self._save()
+
+        startup_error: str | None = None
+        if config.open_on_startup:
+            try:
+                autostart.set_enabled(True)
+            except OSError as exc:
+                startup_error = f"Could not update startup entry: {exc}"
 
         self._refresh_widgets()
         # Apply the saved lighting state as soon as the program opens.
         self._reapply_colors()
+        if startup_error is not None:
+            self._set_status(startup_error, error=True)
 
     def _refresh_widgets(self) -> None:
         config = self._config
@@ -426,6 +539,13 @@ class MainWindow(QMainWindow):
         palette.insert(0, color)
         self._config.palette = palette[:MAX_PALETTE]
 
+    def _sync_targets(self, light: Light) -> tuple[Light, ...]:
+        if self._config.front_sync and light in (Light.FRONT_LEFT, Light.FRONT_RIGHT):
+            return (Light.FRONT_LEFT, Light.FRONT_RIGHT)
+        if self._config.back_sync and light in (Light.BACK_LEFT, Light.BACK_RIGHT):
+            return (Light.BACK_LEFT, Light.BACK_RIGHT)
+        return (light,)
+
     def _pick_light(self, light: Light) -> None:
         names = {
             Light.BACK_LEFT: "Back Left Light",
@@ -438,10 +558,11 @@ class MainWindow(QMainWindow):
             return
 
         was_off = not self._config.lights_on
-        self._config.lights[light] = color
+        targets = self._sync_targets(light)
+        for target in targets:
+            self._config.lights[target] = color
         if all(self._config.lights[item] == color for item in Light):
             self._config.master_color = color
-        self._remember_color(color)
         if was_off:
             self._set_lights_on(True)
         self._refresh_widgets()
@@ -449,18 +570,22 @@ class MainWindow(QMainWindow):
         if was_off:
             self._send_all()
         else:
-            self._send({light: color})
+            self._send({target: color for target in targets})
 
     def _pick_master_color(self) -> None:
         color = self._pick_color(self._config.master_color, "All Lights Color")
         if color is not None:
             self._apply_master_color(color)
 
-    def _apply_master_color(self, color: str) -> None:
+    def _on_palette_color(self, color: str) -> None:
+        self._apply_master_color(color, remember=False)
+
+    def _apply_master_color(self, color: str, remember: bool = True) -> None:
         for light in Light:
             self._config.lights[light] = color
         self._config.master_color = color
-        self._remember_color(color)
+        if remember:
+            self._remember_color(color)
         if not self._config.lights_on:
             self._set_lights_on(True)
         self._refresh_widgets()
@@ -481,6 +606,23 @@ class MainWindow(QMainWindow):
             self._send_all()
         else:
             self._send({light: OFF_COLOR for light in Light})
+
+    def _on_sync_toggled(self, front: bool, checked: bool) -> None:
+        if front:
+            self._config.front_sync = checked
+            left, right = Light.FRONT_LEFT, Light.FRONT_RIGHT
+        else:
+            self._config.back_sync = checked
+            left, right = Light.BACK_LEFT, Light.BACK_RIGHT
+
+        if checked:
+            color = self._config.lights[left]
+            if self._config.lights[right] != color:
+                self._config.lights[right] = color
+                self._refresh_widgets()
+                if self._config.lights_on:
+                    self._send({right: color})
+        self._save()
 
     def _on_always_on_toggled(self, checked: bool) -> None:
         self._config.keep_always_on = checked

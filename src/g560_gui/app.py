@@ -17,18 +17,18 @@ def _apply_dark_palette(app: QApplication) -> None:
     app.setStyle("Fusion")
     palette = QPalette()
     colors = {
-        QPalette.ColorRole.Window: "#121212",
-        QPalette.ColorRole.WindowText: "#e6e6e6",
-        QPalette.ColorRole.Base: "#1e1e1e",
-        QPalette.ColorRole.AlternateBase: "#242424",
-        QPalette.ColorRole.Text: "#e6e6e6",
-        QPalette.ColorRole.Button: "#2a2a2a",
-        QPalette.ColorRole.ButtonText: "#e6e6e6",
-        QPalette.ColorRole.Highlight: "#3b82f6",
-        QPalette.ColorRole.HighlightedText: "#ffffff",
-        QPalette.ColorRole.ToolTipBase: "#2a2a2a",
-        QPalette.ColorRole.ToolTipText: "#e6e6e6",
-        QPalette.ColorRole.PlaceholderText: "#8a8a8a",
+        QPalette.ColorRole.Window: "#2e3440",
+        QPalette.ColorRole.WindowText: "#eceff4",
+        QPalette.ColorRole.Base: "#272c36",
+        QPalette.ColorRole.AlternateBase: "#3b4252",
+        QPalette.ColorRole.Text: "#eceff4",
+        QPalette.ColorRole.Button: "#3b4252",
+        QPalette.ColorRole.ButtonText: "#eceff4",
+        QPalette.ColorRole.Highlight: "#88c0d0",
+        QPalette.ColorRole.HighlightedText: "#2e3440",
+        QPalette.ColorRole.ToolTipBase: "#3b4252",
+        QPalette.ColorRole.ToolTipText: "#eceff4",
+        QPalette.ColorRole.PlaceholderText: "#a3abb8",
     }
     for role, value in colors.items():
         palette.setColor(role, QColor(value))
