@@ -110,4 +110,4 @@ The project uses Python 3.15 (`uv` downloads it on demand), PyQt6, and pyusb.
 
 ## License
 
-MIT
+[MIT](LICENSE)
