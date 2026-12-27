@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QMainWindow,
     QMenu,
+    QPushButton,
     QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
@@ -75,6 +76,21 @@ QLabel#controlLabel {{
 QLabel#smallLabel {{
     color: {MUTED_COLOR};
     font-size: 10px;
+}}
+QPushButton#resetButton {{
+    color: {TEXT_COLOR};
+    background-color: #3b4252;
+    border: 1px solid #4c566a;
+    border-radius: 5px;
+    padding: 4px 12px;
+    font-size: 12px;
+}}
+QPushButton#resetButton:hover {{
+    background-color: #434c5e;
+    border-color: #81a1c1;
+}}
+QPushButton#resetButton:pressed {{
+    background-color: {BACKGROUND};
 }}
 """
 
@@ -397,6 +413,17 @@ class MainWindow(QMainWindow):
             checkboxes.addWidget(check, alignment=Qt.AlignmentFlag.AlignLeft)
         root.addLayout(checkboxes)
 
+        reset_row = QHBoxLayout()
+        reset_row.setContentsMargins(0, 0, 0, 0)
+        reset_row.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        self._reset_button = QPushButton("Reset settings")
+        self._reset_button.setObjectName("resetButton")
+        self._reset_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._reset_button.setToolTip("Restore the default color, recent colors and settings")
+        self._reset_button.clicked.connect(self._reset_settings)
+        reset_row.addWidget(self._reset_button)
+        root.addLayout(reset_row)
+
         self._status = QLabel()
         self._status.setObjectName("status")
         self._status.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -405,7 +432,7 @@ class MainWindow(QMainWindow):
         root.addWidget(self._status)
 
         self.setCentralWidget(central)
-        self.setFixedSize(580, 480)
+        self.setFixedSize(580, 512)
 
     def _build_tray(self) -> None:
         self._tray = QSystemTrayIcon(self._icon, self)
@@ -424,32 +451,24 @@ class MainWindow(QMainWindow):
 
     # ---- State -----------------------------------------------------------
 
+    def _load_controls(self) -> None:
+        config = self._config
+        states = (
+            (self._toggle, config.lights_on),
+            (self._always_on_check, config.keep_always_on),
+            (self._startup_check, config.open_on_startup),
+            (self._tray_check, config.minimize_to_tray),
+            (self._back_sync, config.back_sync),
+            (self._front_sync, config.front_sync),
+        )
+        for button, checked in states:
+            button.blockSignals(True)
+            button.setChecked(checked)
+            button.blockSignals(False)
+
     def _load_state(self) -> None:
         config = self._config
-
-        self._toggle.blockSignals(True)
-        self._toggle.setChecked(config.lights_on)
-        self._toggle.blockSignals(False)
-
-        self._always_on_check.blockSignals(True)
-        self._always_on_check.setChecked(config.keep_always_on)
-        self._always_on_check.blockSignals(False)
-
-        self._startup_check.blockSignals(True)
-        self._startup_check.setChecked(config.open_on_startup)
-        self._startup_check.blockSignals(False)
-
-        self._tray_check.blockSignals(True)
-        self._tray_check.setChecked(config.minimize_to_tray)
-        self._tray_check.blockSignals(False)
-
-        self._back_sync.blockSignals(True)
-        self._back_sync.setChecked(config.back_sync)
-        self._back_sync.blockSignals(False)
-
-        self._front_sync.blockSignals(True)
-        self._front_sync.setChecked(config.front_sync)
-        self._front_sync.blockSignals(False)
+        self._load_controls()
 
         if config.keep_always_on:
             self._always_on_timer.start()
@@ -520,11 +539,10 @@ class MainWindow(QMainWindow):
     def _send_all(self) -> bool:
         return self._send(dict(self._config.lights))
 
-    def _reapply_colors(self) -> None:
+    def _reapply_colors(self) -> bool:
         if self._config.lights_on:
-            self._send_all()
-        else:
-            self._send({light: OFF_COLOR for light in Light})
+            return self._send_all()
+        return self._send({light: OFF_COLOR for light in Light})
 
     # ---- User interactions ----------------------------------------------
 
@@ -648,6 +666,38 @@ class MainWindow(QMainWindow):
     def _on_tray_check_toggled(self, checked: bool) -> None:
         self._config.minimize_to_tray = checked
         self._save()
+
+    def _reset_settings(self) -> None:
+        defaults = Config()
+        self._config.lights = defaults.lights
+        self._config.master_color = defaults.master_color
+        self._config.lights_on = defaults.lights_on
+        self._config.palette = defaults.palette
+        self._config.keep_always_on = defaults.keep_always_on
+        self._config.open_on_startup = defaults.open_on_startup
+        self._config.minimize_to_tray = defaults.minimize_to_tray
+        self._config.front_sync = defaults.front_sync
+        self._config.back_sync = defaults.back_sync
+        self._load_controls()
+
+        if self._config.keep_always_on:
+            self._always_on_timer.start()
+        else:
+            self._always_on_timer.stop()
+
+        startup_error: str | None = None
+        try:
+            autostart.set_enabled(self._config.open_on_startup)
+        except OSError as exc:
+            startup_error = f"Could not update startup entry: {exc}"
+
+        self._refresh_widgets()
+        self._save()
+        applied = self._reapply_colors()
+        if startup_error is not None:
+            self._set_status(startup_error, error=True)
+        elif applied:
+            self._set_status("Settings reset to defaults")
 
     # ---- Tray and window lifecycle --------------------------------------
 
