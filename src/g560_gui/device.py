@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Mapping
 from contextlib import suppress
 from enum import IntEnum
@@ -14,6 +15,8 @@ PRODUCT_ID = 0x0A78
 HID_INTERFACE = 2
 REPORT_LENGTH = 20
 TRANSFER_TIMEOUT_MS = 1000
+RETRY_ATTEMPTS = 3
+RETRY_DELAY_S = 0.1
 
 RGB = tuple[int, int, int]
 
@@ -64,12 +67,26 @@ class G560:
         return device
 
     def apply(self, colors: Mapping[Light, RGB]) -> None:
-        """Set each given zone to its color in one claim of the HID interface."""
-        try:
-            device = self._find()
-        except usb.core.USBError as exc:
-            raise DeviceError(f"Could not open the Logitech G560: {exc}") from exc
+        """Set each given zone to its color."""
+        for light, color in colors.items():
+            self._send_packet(light_packet(light, color))
 
+    def _send_packet(self, packet: bytes) -> None:
+        last_error: usb.core.USBError | None = None
+        for attempt in range(RETRY_ATTEMPTS):
+            try:
+                self._apply_once(packet)
+                return
+            except usb.core.USBError as exc:
+                last_error = exc
+                if attempt < RETRY_ATTEMPTS - 1:
+                    time.sleep(RETRY_DELAY_S)
+        raise DeviceError(self._message_for(last_error)) from last_error
+
+    def _apply_once(self, packet: bytes) -> None:
+        # The speaker rejects a second report while the same claim is active,
+        # so each report gets its own detach/claim/release cycle.
+        device = self._find()
         detached = False
         claimed = False
         try:
@@ -78,17 +95,14 @@ class G560:
                 detached = True
             usb.util.claim_interface(device, HID_INTERFACE)
             claimed = True
-            for light, color in colors.items():
-                device.ctrl_transfer(
-                    0x21,
-                    0x09,
-                    0x0211,
-                    HID_INTERFACE,
-                    light_packet(light, color),
-                    timeout=TRANSFER_TIMEOUT_MS,
-                )
-        except usb.core.USBError as exc:
-            raise DeviceError(self._message_for(exc)) from exc
+            device.ctrl_transfer(
+                0x21,
+                0x09,
+                0x0211,
+                HID_INTERFACE,
+                packet,
+                timeout=TRANSFER_TIMEOUT_MS,
+            )
         finally:
             with suppress(usb.core.USBError):
                 if claimed:
