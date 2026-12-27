@@ -49,7 +49,7 @@ Comment=Control Logitech G560 RGB lighting
 Exec=$EXEC_PATH
 Icon=$ICON_DEST
 Terminal=false
-Categories=Utility;Settings;HardwareSettings;
+Categories=Settings;HardwareSettings;
 StartupNotify=true
 EOF
 
