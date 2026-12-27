@@ -578,7 +578,7 @@ class MainWindow(QMainWindow):
             self._apply_master_color(color)
 
     def _on_palette_color(self, color: str) -> None:
-        self._apply_master_color(color, remember=False)
+        self._apply_master_color(color, remember=True)
 
     def _apply_master_color(self, color: str, remember: bool = True) -> None:
         for light in Light:

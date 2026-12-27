@@ -11,8 +11,8 @@ A small Linux GUI to control the RGB lighting on a Logitech G560 gaming speaker.
   the right circle, labeled **Front Left** / **Front Right**.
 - **All lights:** click the **All** rectangle between the circles to pick one color for all four
   lights, or click any palette square below. Picking a color with the **All** color picker adds it to
-  the front of the palette; clicking a palette square applies it without reordering the palette, and
-  picking colors for individual lights does not change the palette.
+  the front of the palette; clicking a palette square applies it and moves it to the front of the
+  palette. Picking colors for individual lights does not change the palette.
 - **Sync switches:** **Back sync** keeps Back Right equal to Back Left, and **Front sync** keeps
   Front Right equal to Front Left. Toggling one on immediately copies the left light's color to the
   right light. While sync is on, changing either light in the pair updates both to the new color.
