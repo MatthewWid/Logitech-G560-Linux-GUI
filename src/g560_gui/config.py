@@ -43,6 +43,16 @@ def hex_to_rgb(value: str) -> tuple[int, int, int]:
     return (int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16))
 
 
+def scale_rgb(color: tuple[int, int, int], brightness: int) -> tuple[int, int, int]:
+    """Scale an RGB color by a 0-100 brightness percentage."""
+    factor = max(0, min(100, brightness)) / 100
+    return (
+        round(color[0] * factor),
+        round(color[1] * factor),
+        round(color[2] * factor),
+    )
+
+
 @dataclass
 class Config:
     lights: dict[Light, str] = field(
@@ -50,6 +60,7 @@ class Config:
     )
     master_color: str = DEFAULT_COLOR
     lights_on: bool = True
+    brightness: int = 100
     palette: list[str] = field(default_factory=lambda: list(DEFAULT_PALETTE))
     keep_always_on: bool = True
     open_on_startup: bool = True
@@ -62,6 +73,7 @@ class Config:
             "lights": {light.name.lower(): self.lights[light] for light in Light},
             "master_color": self.master_color,
             "lights_on": self.lights_on,
+            "brightness": self.brightness,
             "palette": self.palette,
             "keep_always_on": self.keep_always_on,
             "open_on_startup": self.open_on_startup,
@@ -87,6 +99,10 @@ class Config:
         master = normalize_color(raw.get("master_color"))
         if master is not None:
             config.master_color = master
+
+        brightness = raw.get("brightness")
+        if isinstance(brightness, int) and not isinstance(brightness, bool):
+            config.brightness = max(0, min(100, brightness))
 
         for key in (
             "lights_on",

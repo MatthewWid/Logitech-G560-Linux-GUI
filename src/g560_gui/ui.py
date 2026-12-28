@@ -23,13 +23,14 @@ from PyQt6.QtWidgets import (
     QMainWindow,
     QMenu,
     QPushButton,
+    QSlider,
     QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
 )
 
 from g560_gui import autostart
-from g560_gui.config import MAX_PALETTE, Config, ConfigStore, hex_to_rgb
+from g560_gui.config import MAX_PALETTE, Config, ConfigStore, hex_to_rgb, scale_rgb
 from g560_gui.device import G560, DeviceError, Light
 
 BACKGROUND = "#2e3440"
@@ -76,6 +77,28 @@ QLabel#controlLabel {{
 QLabel#smallLabel {{
     color: {MUTED_COLOR};
     font-size: 10px;
+}}
+QLabel#valueLabel {{
+    color: {TEXT_COLOR};
+    font-size: 12px;
+}}
+QSlider::groove:horizontal {{
+    height: 4px;
+    background-color: #4c566a;
+    border-radius: 2px;
+}}
+QSlider::sub-page:horizontal {{
+    background-color: {ACCENT};
+    border-radius: 2px;
+}}
+QSlider::handle:horizontal {{
+    background-color: {TEXT_COLOR};
+    width: 14px;
+    margin: -5px 0;
+    border-radius: 7px;
+}}
+QSlider::handle:horizontal:hover {{
+    background-color: #ffffff;
 }}
 QPushButton#resetButton {{
     color: {TEXT_COLOR};
@@ -290,6 +313,11 @@ class MainWindow(QMainWindow):
         self._always_on_timer.setInterval(ALWAYS_ON_INTERVAL_MS)
         self._always_on_timer.timeout.connect(self._reapply_colors)
 
+        self._brightness_timer = QTimer(self)
+        self._brightness_timer.setSingleShot(True)
+        self._brightness_timer.setInterval(80)
+        self._brightness_timer.timeout.connect(self._apply_brightness)
+
         self._build_ui()
         self._build_tray()
         self._load_state()
@@ -384,6 +412,32 @@ class MainWindow(QMainWindow):
         circles_row.addWidget(self._right_circles)
         root.addLayout(circles_row)
 
+        brightness_row = QHBoxLayout()
+        brightness_row.setContentsMargins(0, 0, 0, 0)
+        brightness_row.setSpacing(10)
+        brightness_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        brightness_label = self._label("Brightness", "controlLabel")
+        self._brightness_slider = QSlider(Qt.Orientation.Horizontal)
+        self._brightness_slider.setRange(0, 100)
+        self._brightness_slider.setSingleStep(1)
+        self._brightness_slider.setPageStep(10)
+        self._brightness_slider.setFixedWidth(220)
+        self._brightness_slider.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._brightness_slider.setToolTip(
+            "Brightness of all four lights; does not change their colors"
+        )
+        self._brightness_slider.valueChanged.connect(self._on_brightness_changed)
+        self._brightness_value = QLabel("100%")
+        self._brightness_value.setObjectName("valueLabel")
+        self._brightness_value.setFixedWidth(40)
+        self._brightness_value.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
+        brightness_row.addWidget(brightness_label)
+        brightness_row.addWidget(self._brightness_slider)
+        brightness_row.addWidget(self._brightness_value)
+        root.addLayout(brightness_row)
+
         self._palette_bar = PaletteBar()
         self._palette_bar.color_selected.connect(self._on_palette_color)
         root.addWidget(self._palette_bar)
@@ -432,7 +486,7 @@ class MainWindow(QMainWindow):
         root.addWidget(self._status)
 
         self.setCentralWidget(central)
-        self.setFixedSize(580, 512)
+        self.setFixedSize(580, 556)
 
     def _build_tray(self) -> None:
         self._tray = QSystemTrayIcon(self._icon, self)
@@ -465,6 +519,11 @@ class MainWindow(QMainWindow):
             button.blockSignals(True)
             button.setChecked(checked)
             button.blockSignals(False)
+
+        self._brightness_slider.blockSignals(True)
+        self._brightness_slider.setValue(config.brightness)
+        self._brightness_slider.blockSignals(False)
+        self._brightness_value.setText(f"{config.brightness}%")
 
     def _load_state(self) -> None:
         config = self._config
@@ -528,8 +587,11 @@ class MainWindow(QMainWindow):
     # ---- Device communication -------------------------------------------
 
     def _send(self, colors: dict[Light, str]) -> bool:
+        brightness = self._config.brightness
         try:
-            self._device.apply({light: hex_to_rgb(color) for light, color in colors.items()})
+            self._device.apply(
+                {light: scale_rgb(hex_to_rgb(color), brightness) for light, color in colors.items()}
+            )
         except DeviceError as exc:
             self._set_status(str(exc), error=True)
             return False
@@ -544,7 +606,18 @@ class MainWindow(QMainWindow):
             return self._send_all()
         return self._send({light: OFF_COLOR for light in Light})
 
+    def _apply_brightness(self) -> None:
+        if self._config.lights_on:
+            self._send_all()
+
     # ---- User interactions ----------------------------------------------
+
+    def _on_brightness_changed(self, value: int) -> None:
+        self._config.brightness = value
+        self._brightness_value.setText(f"{value}%")
+        self._save()
+        if self._config.lights_on:
+            self._brightness_timer.start()
 
     def _pick_color(self, initial: str, title: str) -> str | None:
         color = QColorDialog.getColor(QColor(initial), self, title)
@@ -672,6 +745,7 @@ class MainWindow(QMainWindow):
         self._config.lights = defaults.lights
         self._config.master_color = defaults.master_color
         self._config.lights_on = defaults.lights_on
+        self._config.brightness = defaults.brightness
         self._config.palette = defaults.palette
         self._config.keep_always_on = defaults.keep_always_on
         self._config.open_on_startup = defaults.open_on_startup
@@ -691,6 +765,7 @@ class MainWindow(QMainWindow):
         except OSError as exc:
             startup_error = f"Could not update startup entry: {exc}"
 
+        self._brightness_timer.stop()
         self._refresh_widgets()
         self._save()
         applied = self._reapply_colors()
@@ -719,6 +794,7 @@ class MainWindow(QMainWindow):
     def _quit(self) -> None:
         self._quitting = True
         self._always_on_timer.stop()
+        self._brightness_timer.stop()
         self._tray.hide()
         QApplication.quit()
 
@@ -733,6 +809,7 @@ class MainWindow(QMainWindow):
             return
         self._quitting = True
         self._always_on_timer.stop()
+        self._brightness_timer.stop()
         self._tray.hide()
         event.accept()
         QApplication.quit()
