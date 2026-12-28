@@ -19,9 +19,9 @@ A small Linux GUI to control the RGB lighting on a Logitech G560 gaming speaker.
   right light. While sync is on, changing either light in the pair updates both to the new color.
 - **On/off:** use the **On/Off** switch below the rectangle. Your chosen colors are remembered when
   you turn the lights back on.
-- **Brightness:** use the slider above the palette (0-100%) to dim or brighten all four lights at
-  once. Brightness is tracked separately: it does not change the stored section/master colors or add
-  palette colors, and it persists across runs.
+- **Brightness:** use the slider above the palette (0-100% in 10% increments) to dim or brighten all
+  four lights at once. Brightness is tracked separately: it does not change the stored
+  section/master colors or add palette colors, and it persists across runs.
 - **Keep always-on** (enabled by default): the G560 turns its lighting off after a period without
   audio activity. Enabling this re-sends the current color commands every 15 seconds, which keeps
   the lights on. The timer starts immediately when enabled, and the setting persists across runs. If

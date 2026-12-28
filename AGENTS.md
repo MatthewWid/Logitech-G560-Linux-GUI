@@ -69,9 +69,9 @@ uv run pre-commit run --all-files
 - Default config: all four lights `#00eff7`, master `#00eff7`, rainbow palette (7 colors),
   `lights_on=True`, `brightness=100`, `keep_always_on=True`, `open_on_startup=True`,
   `minimize_to_tray=True`, `front_sync=False`, `back_sync=False`.
-- Brightness slider (0-100, above palette) scales RGB channels on send via `config.scale_rgb()`; it
-  never mutates stored colors/master/palette and persists independently. Slider changes are debounced
-  80 ms before re-sending (skipped while lights are off).
+- Brightness slider (0-100 in 10% increments, above palette) scales RGB channels on send via
+  `config.scale_rgb()`; it never mutates stored colors/master/palette and persists independently.
+  Slider changes are debounced 80 ms before re-sending (skipped while lights are off).
 - Always-on timer re-sends current colors (scaled by brightness, or black when off) every 15 000 ms.
 - When `open_on_startup` is true, `_load_state()` also writes the autostart entry.
 - Sync switches: `Front sync`/`Back sync` copy left → right on enable; while on, picking either
