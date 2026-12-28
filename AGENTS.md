@@ -67,20 +67,24 @@ uv run pre-commit run --all-files
 ## App behavior / conventions
 
 - Default config: all four lights `#00eff7`, master `#00eff7`, rainbow palette (7 colors),
-  `lights_on=True`, `keep_always_on=True`, `open_on_startup=True`, `minimize_to_tray=True`,
-  `front_sync=False`, `back_sync=False`.
-- Always-on timer re-sends current colors (or black when off) every 15 000 ms.
+  `lights_on=True`, `brightness=100`, `keep_always_on=True`, `open_on_startup=True`,
+  `minimize_to_tray=True`, `front_sync=False`, `back_sync=False`.
+- Brightness slider (0-100, above palette) scales RGB channels on send via `config.scale_rgb()`; it
+  never mutates stored colors/master/palette and persists independently. Slider changes are debounced
+  80 ms before re-sending (skipped while lights are off).
+- Always-on timer re-sends current colors (scaled by brightness, or black when off) every 15 000 ms.
 - When `open_on_startup` is true, `_load_state()` also writes the autostart entry.
 - Sync switches: `Front sync`/`Back sync` copy left → right on enable; while on, picking either
   light in the pair sets both. State is enforced/normalized on startup.
 - Palette: only `All` color-picker picks and palette-square clicks reorder/add (clicking an existing
   palette color moves it to the front); individual-light picks never touch the palette. Max 12.
+  Clicking a palette color while lights are off turns them back on.
 - UI theme: background `#2e3440`, accent `#5e81ac`, text `#eceff4`; custom-painted
   `LightCircleWidget` (draws its own labels), `MasterSwatchWidget` (72×64, white outline),
   `ToggleSwitch` (default 44×22; sync switches 36×18), `PaletteSwatch`, `PaletteBar`.
-- Checkboxes are followed by a `Reset settings` button that restores the full default `Config`,
-  resets controls/timer/autostart, saves and re-applies.
-- Window is fixed 580×512; keep it in sync if adding controls.
+- Checkboxes are followed by a `Reset settings` button that asks for Yes/No confirmation first,
+  then restores the full default `Config`, resets controls/timer/autostart, saves and re-applies.
+- Window is fixed 580×556; keep it in sync if adding controls.
 - Tray uses `icon.ico`, menu Show/Quit, close hides to tray only when enabled and tray available.
 
 ## Verification

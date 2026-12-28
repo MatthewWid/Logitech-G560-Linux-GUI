@@ -12,12 +12,16 @@ A small Linux GUI to control the RGB lighting on a Logitech G560 gaming speaker.
 - **All lights:** click the **All** rectangle between the circles to pick one color for all four
   lights, or click any palette square below. Picking a color with the **All** color picker adds it to
   the front of the palette; clicking a palette square applies it and moves it to the front of the
-  palette. Picking colors for individual lights does not change the palette.
+  palette. Picking colors for individual lights does not change the palette. If the lights are off,
+  clicking a palette color turns them back on.
 - **Sync switches:** **Back sync** keeps Back Right equal to Back Left, and **Front sync** keeps
   Front Right equal to Front Left. Toggling one on immediately copies the left light's color to the
   right light. While sync is on, changing either light in the pair updates both to the new color.
 - **On/off:** use the **On/Off** switch below the rectangle. Your chosen colors are remembered when
   you turn the lights back on.
+- **Brightness:** use the slider above the palette (0-100%) to dim or brighten all four lights at
+  once. Brightness is tracked separately: it does not change the stored section/master colors or add
+  palette colors, and it persists across runs.
 - **Keep always-on** (enabled by default): the G560 turns its lighting off after a period without
   audio activity. Enabling this re-sends the current color commands every 15 seconds, which keeps
   the lights on. The timer starts immediately when enabled, and the setting persists across runs. If
@@ -25,13 +29,14 @@ A small Linux GUI to control the RGB lighting on a Logitech G560 gaming speaker.
 - **Open on startup** (enabled by default): writes or removes
   `${XDG_CONFIG_HOME:-~/.config}/autostart/g560-gui.desktop` and launches the app at login. On
   launch the app immediately applies the saved colors (or the off state).
- - **Minimize to tray on close** (enabled by default): closing the window hides it and keeps the app
-   running in the system tray; the tray menu has **Show** and **Quit**. When disabled, closing the
-   window quits the app.
+- **Minimize to tray on close** (enabled by default): closing the window hides it and keeps the app
+  running in the system tray; the tray menu has **Show** and **Quit**. When disabled, closing the
+  window quits the app.
 - **Reset settings:** the button below the checkboxes restores the default color, recent colors
-  palette, sync switches, lights state and checkbox values back to their defaults.
+  palette, brightness, sync switches, lights state and checkbox values back to their defaults after
+  an **Are you sure?** confirmation.
 
-The palette, chosen colors, sync switches, and checkbox states are saved to
+The palette, chosen colors, brightness, sync switches, and checkbox states are saved to
 `${XDG_CONFIG_HOME:-~/.config}/g560-gui/config.json` (JSON) and restored on the next run.
 
 The status line at the bottom shows whether the G560 was reached, or an error such as a missing
