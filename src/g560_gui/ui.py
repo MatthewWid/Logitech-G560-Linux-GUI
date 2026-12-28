@@ -419,12 +419,12 @@ class MainWindow(QMainWindow):
         brightness_column.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._brightness_slider = QSlider(Qt.Orientation.Horizontal)
         self._brightness_slider.setRange(0, 100)
-        self._brightness_slider.setSingleStep(1)
+        self._brightness_slider.setSingleStep(10)
         self._brightness_slider.setPageStep(10)
         self._brightness_slider.setFixedWidth(260)
         self._brightness_slider.setCursor(Qt.CursorShape.PointingHandCursor)
         self._brightness_slider.setToolTip(
-            "Brightness of all four lights; does not change their colors"
+            "Brightness of all four lights in 10% increments; does not change their colors"
         )
         self._brightness_slider.valueChanged.connect(self._on_brightness_changed)
         brightness_label_row = QHBoxLayout()
@@ -523,10 +523,12 @@ class MainWindow(QMainWindow):
             button.setChecked(checked)
             button.blockSignals(False)
 
+        brightness = min(100, ((config.brightness + 5) // 10) * 10)
+        config.brightness = brightness
         self._brightness_slider.blockSignals(True)
-        self._brightness_slider.setValue(config.brightness)
+        self._brightness_slider.setValue(brightness)
         self._brightness_slider.blockSignals(False)
-        self._brightness_value.setText(f"{config.brightness}%")
+        self._brightness_value.setText(f"{brightness}%")
 
     def _load_state(self) -> None:
         config = self._config
@@ -616,6 +618,12 @@ class MainWindow(QMainWindow):
     # ---- User interactions ----------------------------------------------
 
     def _on_brightness_changed(self, value: int) -> None:
+        snapped = min(100, ((value + 5) // 10) * 10)
+        if snapped != value:
+            self._brightness_slider.blockSignals(True)
+            self._brightness_slider.setValue(snapped)
+            self._brightness_slider.blockSignals(False)
+            value = snapped
         self._config.brightness = value
         self._brightness_value.setText(f"{value}%")
         self._save()

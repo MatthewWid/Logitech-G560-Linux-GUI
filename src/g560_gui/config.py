@@ -102,7 +102,8 @@ class Config:
 
         brightness = raw.get("brightness")
         if isinstance(brightness, int) and not isinstance(brightness, bool):
-            config.brightness = max(0, min(100, brightness))
+            clamped = max(0, min(100, brightness))
+            config.brightness = min(100, ((clamped + 5) // 10) * 10)
 
         for key in (
             "lights_on",
