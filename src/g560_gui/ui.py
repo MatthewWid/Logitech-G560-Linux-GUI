@@ -413,31 +413,33 @@ class MainWindow(QMainWindow):
         circles_row.addWidget(self._right_circles)
         root.addLayout(circles_row)
 
-        brightness_row = QHBoxLayout()
-        brightness_row.setContentsMargins(0, 0, 0, 0)
-        brightness_row.setSpacing(10)
-        brightness_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        brightness_label = self._label("Brightness", "controlLabel")
+        brightness_column = QVBoxLayout()
+        brightness_column.setContentsMargins(0, 0, 0, 0)
+        brightness_column.setSpacing(5)
+        brightness_column.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._brightness_slider = QSlider(Qt.Orientation.Horizontal)
         self._brightness_slider.setRange(0, 100)
         self._brightness_slider.setSingleStep(1)
         self._brightness_slider.setPageStep(10)
-        self._brightness_slider.setFixedWidth(220)
+        self._brightness_slider.setFixedWidth(260)
         self._brightness_slider.setCursor(Qt.CursorShape.PointingHandCursor)
         self._brightness_slider.setToolTip(
             "Brightness of all four lights; does not change their colors"
         )
         self._brightness_slider.valueChanged.connect(self._on_brightness_changed)
+        brightness_label_row = QHBoxLayout()
+        brightness_label_row.setContentsMargins(0, 0, 0, 0)
+        brightness_label_row.setSpacing(6)
+        brightness_label_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        brightness_label = self._label("Brightness", "controlLabel")
         self._brightness_value = QLabel("100%")
         self._brightness_value.setObjectName("valueLabel")
-        self._brightness_value.setFixedWidth(40)
-        self._brightness_value.setAlignment(
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-        )
-        brightness_row.addWidget(brightness_label)
-        brightness_row.addWidget(self._brightness_slider)
-        brightness_row.addWidget(self._brightness_value)
-        root.addLayout(brightness_row)
+        self._brightness_value.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        brightness_label_row.addWidget(brightness_label)
+        brightness_label_row.addWidget(self._brightness_value)
+        brightness_column.addWidget(self._brightness_slider, alignment=Qt.AlignmentFlag.AlignCenter)
+        brightness_column.addLayout(brightness_label_row)
+        root.addLayout(brightness_column)
 
         self._palette_bar = PaletteBar()
         self._palette_bar.color_selected.connect(self._on_palette_color)
@@ -487,7 +489,7 @@ class MainWindow(QMainWindow):
         root.addWidget(self._status)
 
         self.setCentralWidget(central)
-        self.setFixedSize(580, 556)
+        self.setFixedSize(580, 572)
 
     def _build_tray(self) -> None:
         self._tray = QSystemTrayIcon(self._icon, self)

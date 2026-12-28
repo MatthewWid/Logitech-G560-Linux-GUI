@@ -84,7 +84,7 @@ uv run pre-commit run --all-files
   `ToggleSwitch` (default 44×22; sync switches 36×18), `PaletteSwatch`, `PaletteBar`.
 - Checkboxes are followed by a `Reset settings` button that asks for Yes/No confirmation first,
   then restores the full default `Config`, resets controls/timer/autostart, saves and re-applies.
-- Window is fixed 580×556; keep it in sync if adding controls.
+- Window is fixed 580×572; keep it in sync if adding controls.
 - Tray uses `icon.ico`, menu Show/Quit, close hides to tray only when enabled and tray available.
 
 ## Verification
