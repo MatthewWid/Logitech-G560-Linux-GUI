@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QMainWindow,
     QMenu,
+    QMessageBox,
     QPushButton,
     QSlider,
     QSystemTrayIcon,
@@ -474,7 +475,7 @@ class MainWindow(QMainWindow):
         self._reset_button.setObjectName("resetButton")
         self._reset_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._reset_button.setToolTip("Restore the default color, recent colors and settings")
-        self._reset_button.clicked.connect(self._reset_settings)
+        self._reset_button.clicked.connect(self._confirm_reset)
         reset_row.addWidget(self._reset_button)
         root.addLayout(reset_row)
 
@@ -739,6 +740,18 @@ class MainWindow(QMainWindow):
     def _on_tray_check_toggled(self, checked: bool) -> None:
         self._config.minimize_to_tray = checked
         self._save()
+
+    def _confirm_reset(self) -> None:
+        reply = QMessageBox.question(
+            self,
+            "Reset settings",
+            "Are you sure? This resets all colors, recent colors, brightness and settings to "
+            "their defaults.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply == QMessageBox.StandardButton.Yes:
+            self._reset_settings()
 
     def _reset_settings(self) -> None:
         defaults = Config()
